@@ -1,0 +1,32 @@
+# 构建产物
+bin/
+obj/
+allwod/.work/
+allwod/publish/
+allwod/publish-extract/
+allwod/portable/
+allwod/.dotnet/
+allwod/delivery/
+allwod/.tools/pylibs/
+allwod/.tools/__pycache__/
+
+# 可执行文件与发布包（走 GitHub Releases）
+*.exe
+*.pdb
+*.tmp
+release/
+
+# 工作数据
+*.wod
+
+# 原始字典与语料（体积大；由 .tools 里的脚本按源码里的地址下载）
+allwod/.tools/*.gz
+allwod/.tools/*.csv
+allwod/.tools/pinyin.txt
+
+# 本机信息
+allwod/single-exe-build-info.json
+
+# 无关目录
+.codex/
+新建文件夹/

@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/Model.cs" Link="Model.cs" />
+    <Compile Include="../src/MediaStore.cs" Link="MediaStore.cs" />
+    <Compile Include="../src/WodContainer.cs" Link="WodContainer.cs" />
+    <Compile Include="../src/Recent.cs" Link="Recent.cs" />
+    <Compile Include="../src/Translit.cs" Link="Translit.cs" />
+    <Compile Include="../src/TranslitData.cs" Link="TranslitData.cs" />
+    <Compile Include="../src/TargetSearch.cs" Link="TargetSearch.cs" />
+    <Compile Include="../src/Japanese.cs" Link="Japanese.cs" />
+    <Compile Include="../src/JapaneseData.cs" Link="JapaneseData.cs" />
+  </ItemGroup>
+</Project>
