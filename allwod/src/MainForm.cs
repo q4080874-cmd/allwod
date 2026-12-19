@@ -19,20 +19,23 @@ public sealed partial class MainForm : Form
     };
     private readonly ToolStrip path = new() { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden, AllowDrop = true };
     private readonly ToolStrip commands = new() { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
-    private readonly ToolStripDropDownButton create = new("新建");
+    private readonly ToolStripDropDownButton create = new(T("新建"));
     private readonly ToolStripStatusLabel status = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
-    private readonly ToolStripStatusLabel saveStatus = new() { Text = "尚未保存" };
-    private readonly ToolStripButton cutButton = new("剪切");
-    private readonly ToolStripButton copyButton = new("复制");
-    private readonly ToolStripButton pasteButton = new("粘贴");
-    private readonly ToolStripButton deleteButton = new("删除");
-    private readonly ToolStripButton propertyButton = new("属性 / 正文");
-    private readonly ToolStripButton renameButton = new("重命名");
-    private readonly ToolStripButton idButton = new("改 ID");
-    private readonly Button backButton = new() { Text = "返回上一层", Dock = DockStyle.Top, Height = 34, AllowDrop = true };
-    private readonly Button readButton = new() { Text = "读取当前实例", Dock = DockStyle.Top, Height = 34 };
+    private readonly ToolStripStatusLabel saveStatus = new() { Text = T("尚未保存") };
+    private readonly ToolStripButton cutButton = new(T("剪切"));
+    private readonly ToolStripButton copyButton = new(T("复制"));
+    private readonly ToolStripButton pasteButton = new(T("粘贴"));
+    private readonly ToolStripButton deleteButton = new(T("删除"));
+    private readonly ToolStripButton propertyButton = new(T("属性 / 正文"));
+    private readonly ToolStripButton renameButton = new(T("重命名"));
+    private readonly ToolStripButton idButton = new(T("改 ID"));
+    private readonly Button backButton = new() { Text = T("返回上一层"), Dock = DockStyle.Top, Height = 34, AllowDrop = true };
+    private readonly Button readButton = new() { Text = T("读取当前实例"), Dock = DockStyle.Top, Height = 34 };
     private readonly Panel leftContent = new() { Dock = DockStyle.Fill };
     private readonly Panel rightContent = new() { Dock = DockStyle.Fill };
+    private readonly List<(Button Button, string Key)> sideButtons = new();
+    private Button? leftToggle, rightToggle;
+    private bool leftExpanded = true, rightExpanded = true;
     private readonly ContextMenuStrip context = new();
     private List<WodNode> clipboard = [];
     private bool clipboardCut;
@@ -47,7 +50,7 @@ public sealed partial class MainForm : Form
 
     public MainForm(string? initialFile)
     {
-        Text = "未命名.wod — all wod";
+        Text = T("未命名.wod — all wod");
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1280, 800); MinimumSize = new Size(900, 600);
         Font = new Font("Microsoft YaHei UI", 9f); MinimizeBox = true; MaximizeBox = true;
@@ -114,7 +117,7 @@ public sealed partial class MainForm : Form
         if (startup != null)
         {
             try { document = WodDocument.Load(startup); filePath = Path.GetFullPath(startup); }
-            catch (Exception ex) { Shown += (_, _) => Error("打开上次的文件失败，已回到示例", ex); }
+            catch (Exception ex) { Shown += (_, _) => Error(T("打开上次的文件失败，已回到示例"), ex); }
         }
         ShowBrowse(); UpdateTitle();
     }
@@ -122,22 +125,25 @@ public sealed partial class MainForm : Form
     private Panel CreateSide(bool left)
     {
         var host = new Panel { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle, Margin = Padding.Empty };
-        var toggle = new Button { Dock = DockStyle.Top, Height = 31, Text = left ? "‹　菜单" : "工具　›" };
+        var toggle = new Button { Dock = DockStyle.Top, Height = 31, Text = left ? T("‹　菜单") : T("工具　›") };
         var content = left ? leftContent : rightContent;
         content.Padding = new Padding(8, 12, 8, 8);
         host.Controls.Add(content); host.Controls.Add(toggle);
-        var expanded = true;
+        if (left) leftToggle = toggle; else rightToggle = toggle;
         toggle.Click += (_, _) =>
         {
-            expanded = !expanded; content.Visible = expanded;
+            if (left) leftExpanded = !leftExpanded; else rightExpanded = !rightExpanded;
+            var expanded = left ? leftExpanded : rightExpanded;
+            content.Visible = expanded;
             layout.ColumnStyles[left ? 0 : 2].Width = expanded ? (left ? 150 : 166) : 34;
-            toggle.Text = expanded ? (left ? "‹　菜单" : "工具　›") : (left ? "›" : "‹");
+            toggle.Text = expanded ? (left ? T("‹　菜单") : T("工具　›")) : (left ? "›" : "‹");
         };
         if (left)
         {
             AddSideButton(content, "阅读", ShowHelp);
             AddSideButton(content, "保存", () => Save());
             AddSideButton(content, "设置", ShowSettings);
+            AddSideButton(content, "语言", ShowLanguageMenu);
         }
         else
         {
@@ -147,11 +153,48 @@ public sealed partial class MainForm : Form
         }
         return host;
     }
-    private static void AddSideButton(Panel host, string text, Action action)
+    private void AddSideButton(Panel host, string key, Action action)
     {
-        var button = new Button { Text = text, Dock = DockStyle.Top, Height = 34 };
+        var button = new Button { Text = T(key), Dock = DockStyle.Top, Height = 34 };
         button.Click += (_, _) => action();
+        sideButtons.Add((button, key));
         host.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 9 }); host.Controls.Add(button);
+    }
+
+    private void ShowLanguageMenu()
+    {
+        var menu = new ContextMenuStrip();
+        foreach (var (lang, name) in new[] { (Lang.Zh, "Chinese"), (Lang.En, "English"), (Lang.Ja, "Japanese") })
+        {
+            var item = new ToolStripMenuItem(name) { Checked = Loc.Current == lang };
+            item.Click += (_, _) => SwitchLanguage(lang);
+            menu.Items.Add(item);
+        }
+        menu.Show(Cursor.Position);
+    }
+
+    private void SwitchLanguage(Lang lang)
+    {
+        if (lang == Loc.Current) return;
+        if (mode == "editor" && !FinishEditor()) return;
+        Loc.Set(lang);
+        ApplyLanguage();
+    }
+
+    private void ApplyLanguage()
+    {
+        create.Text = T("新建");
+        cutButton.Text = T("剪切"); copyButton.Text = T("复制"); pasteButton.Text = T("粘贴");
+        deleteButton.Text = T("删除"); propertyButton.Text = T("属性 / 正文");
+        renameButton.Text = T("重命名"); idButton.Text = T("改 ID");
+        backButton.Text = T("返回上一层"); readButton.Text = T("读取当前实例");
+        foreach (var (button, key) in sideButtons) button.Text = T(key);
+        if (leftToggle != null) leftToggle.Text = leftExpanded ? T("‹　菜单") : "›";
+        if (rightToggle != null) rightToggle.Text = rightExpanded ? T("工具　›") : "‹";
+        UpdateTitle();
+        if (mode == "settings") ShowSettings();
+        else if (mode == "help") ShowHelp();
+        else ShowBrowse(current == null ? null : Selected());
     }
     private List<WodNode> Selected() => mode == "map" ? [] : view.SelectedItems.Cast<ListViewItem>().OrderBy(i => i.Index).Select(i => (WodNode)i.Tag!).ToList();
     private void ClearSurface()
@@ -163,14 +206,14 @@ public sealed partial class MainForm : Form
     }
     private void UpdateTitle()
     {
-        Text = $"{(filePath == null ? "未命名.wod" : Path.GetFileName(filePath))}{(dirty ? " *" : "")} — all wod";
-        saveStatus.Text = dirty ? "有未保存的更改" : filePath == null ? "尚未保存" : "已保存";
+        Text = $"{(filePath == null ? T("未命名.wod") : Path.GetFileName(filePath))}{(dirty ? " *" : "")} — all wod";
+        saveStatus.Text = dirty ? T("有未保存的更改") : filePath == null ? T("尚未保存") : T("已保存");
     }
     private void Changed() { dirty = true; UpdateTitle(); }
     private void Run(Action action)
     {
         try { action(); }
-        catch (Exception ex) { Error("操作未完成", ex); }
+        catch (Exception ex) { Error(T("操作未完成"), ex); }
     }
     private void Error(string title, Exception error) => MessageBox.Show(this, error.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     private void Navigate(WodNode? node)
@@ -203,9 +246,9 @@ public sealed partial class MainForm : Form
             foreach (var n in document.Children(current))
             {
                 var item = new ListViewItem(n.Name, IconKey(n)) { Tag = n };
-                item.ToolTipText = $"{WodDocument.TypeName(n.Type)}\nID：{n.Id}";
-                if (n.Type == "relation") item.ToolTipText += $"\n指向：{document.Find(n.Target)?.Name ?? "该对象已消失"}";
-                if (n.Media != null) item.ToolTipText += $"\n媒体：{Path.GetFileName(n.Media)}";
+                item.ToolTipText = Loc.TypeName(n.Type) + "\n" + F("ID：{0}", n.Id);
+                if (n.Type == "relation") item.ToolTipText += "\n" + F("指向：{0}", document.Find(n.Target)?.Name ?? T("该对象已消失"));
+                if (n.Media != null) item.ToolTipText += "\n" + F("媒体：{0}", Path.GetFileName(n.Media));
                 if (clipboardCut && clipboard.Contains(n)) item.ForeColor = SystemColors.GrayText;
                 view.Items.Add(item);
             }
@@ -237,18 +280,18 @@ public sealed partial class MainForm : Form
     private void UpdatePath()
     {
         path.Items.Clear();
-        var up = new ToolStripButton("↑") { ToolTipText = "返回上一层（Alt + ↑）", Enabled = current != null || mode != "browse" };
+        var up = new ToolStripButton("↑") { ToolTipText = T("返回上一层（Alt + ↑）"), Enabled = current != null || mode != "browse" };
         up.Click += (_, _) => NavigateUp(); path.Items.Add(up); path.Items.Add(new ToolStripSeparator());
-        AddCrumb("桌面", null);
+        AddCrumb(T("桌面"), null);
         var ancestors = new List<WodNode>();
         for (var n = current; n != null; n = document.Parent(n)) ancestors.Add(n);
         ancestors.Reverse();
         foreach (var n in ancestors) { path.Items.Add(new ToolStripLabel("›")); AddCrumb(n.Name, n); }
-        if (mode is not ("browse" or "map")) path.Items.Add(new ToolStripLabel("  /  " + (mode switch { "read" => "读取", "editor" => "属性 / 正文", "settings" => "设置", "media" => "媒体", _ => "阅读" })));
+        if (mode is not ("browse" or "map")) path.Items.Add(new ToolStripLabel("  /  " + (mode switch { "read" => T("读取"), "editor" => T("属性 / 正文"), "settings" => T("设置"), "media" => T("媒体"), _ => T("阅读") })));
     }
     private void AddCrumb(string name, WodNode? node)
     {
-        var button = new ToolStripButton(name) { Tag = node, ToolTipText = node == null ? "桌面" : $"{WodDocument.TypeName(node.Type)} · {node.Id}" };
+        var button = new ToolStripButton(name) { Tag = node, ToolTipText = node == null ? T("桌面") : Loc.TypeName(node.Type) + " · " + node.Id };
         button.Click += (_, _) => Navigate(node); path.Items.Add(button);
     }
     private void UpdateCommands()
@@ -271,12 +314,12 @@ public sealed partial class MainForm : Form
                 if (type.Key == "media") continue;          // 媒体靠拖入，不在新建菜单里空建
                 if (current == null && type.Key != "folder") continue;
                 var key = type.Key;
-                create.DropDownItems.Add(type.Value, icons.Images[key], (_, _) => NewNode(key));
+                create.DropDownItems.Add(Loc.TypeName(key), icons.Images[key], (_, _) => NewNode(key));
             }
             status.Text = browsing
-                ? $"{document.Children(current).Count} 个实例" + (selected.Count > 0 ? $"　|　已选中 {selected.Count} 个" : "")
-                    + (current == null ? "　|　桌面只接收文件夹 · 最多 80 个" : $"　|　{WodDocument.TypeName(current.Type)} · ID：{current.Id}")
-                : mode switch { "read" => "读取结果临时保留，离开此视图即清除", "editor" => "编辑保留在内存中；点左侧保存才写入文件", "settings" => "设置", "media" => "媒体预览；离开这一页就停止播放", _ => "阅读" };
+                ? F("{0} 个实例", document.Children(current).Count) + (selected.Count > 0 ? F("　|　已选中 {0} 个", selected.Count) : "")
+                    + (current == null ? T("　|　桌面只接收文件夹 · 最多 80 个") : F("　|　{0} · ID：{1}", Loc.TypeName(current.Type), current.Id))
+                : mode switch { "read" => T("读取结果临时保留，离开此视图即清除"), "editor" => T("编辑保留在内存中；点左侧保存才写入文件"), "settings" => T("设置"), "media" => T("媒体预览；离开这一页就停止播放"), _ => T("阅读") };
         }
         finally { refreshingCommands = false; }
     }
@@ -300,7 +343,7 @@ public sealed partial class MainForm : Form
         {
             Run(() =>
             {
-                if (string.IsNullOrWhiteSpace(e.Label)) throw new InvalidOperationException(id ? "ID 不能为空。" : "名称不能为空。");
+                if (string.IsNullOrWhiteSpace(e.Label)) throw new InvalidOperationException(id ? T("ID 不能为空。") : T("名称不能为空。"));
                 if (id) { if (node.Id != e.Label) { document.ChangeId(node, e.Label); Changed(); } }
                 else if (node.Name != e.Label) { node.Name = e.Label; Changed(); }
             });
@@ -351,40 +394,40 @@ public sealed partial class MainForm : Form
         context.Items.Clear(); var selection = Selected();
         if (selection.Count > 0)
         {
-            context.Items.Add("打开", null, (_, _) => OpenNode(selection[0]));
-            context.Items.Add("读取", null, (_, _) => ShowRead());
+            context.Items.Add(T("打开"), null, (_, _) => OpenNode(selection[0]));
+            context.Items.Add(T("读取"), null, (_, _) => ShowRead());
             if (selection.Count == 1)
             {
-                context.Items.Add("属性 / 正文", null, (_, _) => ShowEditor(selection[0]));
-                context.Items.Add("重命名　F2", null, (_, _) => BeginLabel(false));
-                context.Items.Add("改 ID　Ctrl+Shift+I", null, (_, _) => BeginLabel(true));
+                context.Items.Add(T("属性 / 正文"), null, (_, _) => ShowEditor(selection[0]));
+                context.Items.Add(T("重命名　F2"), null, (_, _) => BeginLabel(false));
+                context.Items.Add(T("改 ID　Ctrl+Shift+I"), null, (_, _) => BeginLabel(true));
             }
             context.Items.Add(new ToolStripSeparator());
-            context.Items.Add("剪切　Ctrl+X", null, (_, _) => CaptureClipboard(true));
-            context.Items.Add("复制　Ctrl+C", null, (_, _) => CaptureClipboard(false));
-            context.Items.Add("删除　Delete", null, (_, _) => Delete());
+            context.Items.Add(T("剪切　Ctrl+X"), null, (_, _) => CaptureClipboard(true));
+            context.Items.Add(T("复制　Ctrl+C"), null, (_, _) => CaptureClipboard(false));
+            context.Items.Add(T("删除　Delete"), null, (_, _) => Delete());
             context.Items.Add(new ToolStripSeparator());
         }
-        var menu = new ToolStripMenuItem("新建") { Enabled = current != null || document.Tree.Count < 80 };
+        var menu = new ToolStripMenuItem(T("新建")) { Enabled = current != null || document.Tree.Count < 80 };
         foreach (var type in WodDocument.Types)
         {
             if (type.Key == "media") continue;              // 媒体靠拖入，不在新建菜单里空建
             if (current == null && type.Key != "folder") continue;
-            var key = type.Key; menu.DropDownItems.Add(type.Value, icons.Images[key], (_, _) => NewNode(key));
+            var key = type.Key; menu.DropDownItems.Add(Loc.TypeName(key), icons.Images[key], (_, _) => NewNode(key));
         }
         context.Items.Add(menu);
-        context.Items.Add(new ToolStripMenuItem("粘贴　Ctrl+V", null, (_, _) => Paste()) { Enabled = clipboard.Count > 0 });
+        context.Items.Add(new ToolStripMenuItem(T("粘贴　Ctrl+V"), null, (_, _) => Paste()) { Enabled = clipboard.Count > 0 });
     }
     private void DragOverView(object? sender, DragEventArgs e)
     {
         if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
             e.Effect = current != null ? DragDropEffects.Copy : DragDropEffects.None;
-            status.Text = current != null ? "松开即把媒体导入当前文件夹" : "桌面只放文件夹：先进一个文件夹，再把媒体拖进来";
+            status.Text = current != null ? T("松开即把媒体导入当前文件夹") : T("桌面只放文件夹：先进一个文件夹，再把媒体拖进来");
             return;
         }
         e.Effect = dragNodes != null ? DragDropEffects.Move : DragDropEffects.None;
-        if (dragNodes != null) status.Text = "拖到图标中央移入；拖到图标边缘换位；拖到路径或「返回上一层」移出";
+        if (dragNodes != null) status.Text = T("拖到图标中央移入；拖到图标边缘换位；拖到路径或「返回上一层」移出");
     }
     private void DropInView(object? sender, DragEventArgs e)
     {

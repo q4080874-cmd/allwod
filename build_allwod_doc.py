@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """生成 all wod 软件定义文档 (.docx)"""
 
 from docx import Document
@@ -126,7 +126,7 @@ def mono(text, keep_next=True):
 
 
 # ================= 正文 =================
-title("all wod", "软件定义  ·  版本 1.0.2")
+title("all wod", "软件定义  ·  版本 1.1.0")
 doc.add_heading("1  定位", level=1)
 para("用于创建角色与世界的软件。所有内容以「实例」为单位组织，实例可以一层套一层，点进容器就能编辑里面的东西。")
 
@@ -399,6 +399,22 @@ mono("    (7, 7) 王城东门守卫（14）", keep_next=False)
 
 doc.add_heading("14.5  边界", level=2)
 para("地图与其他实例一样可以复制、剪切、移动、删除；复制出来的地图，线段和介绍各自独立。网格上限 1450 × 1450 格，单格只能放一个对象。")
+
+doc.add_heading("15  语言", level=1)
+
+doc.add_heading("15.1  三种界面语言", level=2)
+para("界面提供中文、English、日本語三种。入口在左侧栏最上面「语言」，菜单里固定用英文名 Chinese / English / Japanese。选中即切换，界面立刻重绘；选择记在 %APPDATA%\\all wod\\language.txt，下次启动沿用。")
+
+doc.add_heading("15.2  换什么、不换什么", level=2)
+bullet("菜单、按钮、状态栏、路径、对话框、设置页、使用说明、地图工具栏、媒体预览、类型名、错误提示。", bold_prefix="跟着换：")
+bullet("读取输出始终中文（读取的是内容，不翻译）；已存在实例的名字与内容不动。", bold_prefix="不换：")
+
+doc.add_heading("15.3  新建与示例", level=2)
+para("切换语言之后新建的实例，默认名与类型显示名跟当前语言（新建文件夹 → New folder / 新しいフォルダー，角色 → Character / キャラクター）；已有实例的名字不会改。")
+para("示例含三个世界：初始世界（中文）、Initial World（英文）、はじまりの世界（日文），各带一套角色、地点、历史与关系。")
+
+doc.add_heading("15.4  数据不变", level=2)
+para("工作文件格式不变，语言偏好不写进 .wod；界面语言只影响显示和此后新建实例的默认名。")
 
 doc.add_heading("附录 A  怎么说这个东西", level=1)
 

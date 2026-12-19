@@ -30,6 +30,7 @@ internal static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetDefaultFont(new Font("Microsoft YaHei UI", 9f));
+        Loc.Load();
         using (var splash = new Form
         {
             Text = "all wod", StartPosition = FormStartPosition.CenterScreen,

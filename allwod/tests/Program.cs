@@ -354,4 +354,29 @@ Check("Map reads as a grid of coordinates with shapes, images, names and questio
     // 列 4 没有内容，不应出现
     Assert(!lines[1].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("4"));
 });
+Check("Example comes in Chinese, English and Japanese worlds", () =>
+{
+    var d = WodDocument.Example();
+    Assert(d.Tree[0].Children.Count == 3);
+    Assert(d.Tree[0].Children[0].Name == "初始世界" && d.Tree[0].Children[1].Name == "Initial World" && d.Tree[0].Children[2].Name == "はじまりの世界");
+    Assert(d.All().Any(n => n.Name == "Character A") && d.All().Any(n => n.Name == "キャラA"));
+});
+Check("Language switch translates labels and type names; read output stays Chinese", () =>
+{
+    var d = WodDocument.Example();
+    var map = d.Create(d.Tree[0], "map");
+    var textZh = d.Read([map]);
+    try
+    {
+        Loc.Set(Lang.En, false);
+        Assert(T("新建") == "New" && Loc.TypeName("character") == "Character");
+        Assert(d.Create(d.Tree[0], "character").Name == "Character");
+        Assert(d.Read([map]) == textZh);
+        Loc.Set(Lang.Ja, false);
+        Assert(T("新建") == "新規" && Loc.TypeName("character") == "キャラクター");
+        Assert(d.Create(d.Tree[0], "character").Name == "キャラクター");
+        Assert(d.Read([map]) == textZh);
+    }
+    finally { Loc.Set(Lang.Zh, false); }
+});
 Console.WriteLine($"{passed} checks passed.");

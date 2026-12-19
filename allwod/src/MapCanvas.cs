@@ -5,9 +5,9 @@ namespace AllWod;
 // Scroll in cell units. The drawing surface is only as large as the viewport.
 internal sealed class MapCanvas : Control
 {
-    internal static readonly string[] Shapes =
-        ["─  横线", "│  竖线", "╱  右斜线", "╲  左斜线", "╴  左半线", "╶  右半线",
-         "╵  上半线", "╷  下半线", "↖  左上半线", "↗  右上半线", "↙  左下半线", "↘  右下半线"];
+    internal static string[] Shapes =>
+        [T("─  横线"), T("│  竖线"), T("╱  右斜线"), T("╲  左斜线"), T("╴  左半线"), T("╶  右半线"),
+         T("╵  上半线"), T("╷  下半线"), T("↖  左上半线"), T("↗  右上半线"), T("↙  左下半线"), T("↘  右下半线")];
     private static readonly (int X, int Y, int U, int V)[] Ends =
         [(-1,0,1,0),(0,-1,0,1),(-1,1,1,-1),(-1,-1,1,1),
          (0,0,-1,0),(0,0,1,0),(0,0,0,-1),(0,0,0,1),
@@ -58,7 +58,7 @@ internal sealed class MapCanvas : Control
         int x = LeftCell + p.X / SizePx, y = TopCell + p.Y / SizePx;
         return x < MapGrid.Side && y < MapGrid.Side ? MapGrid.Cell(x,y) : -1;
     }
-    internal static string Coordinates(int k) => $"列 {k % MapGrid.Side + 1}   行 {k / MapGrid.Side + 1}";
+    internal static string Coordinates(int k) => F("列 {0}   行 {1}", k % MapGrid.Side + 1, k / MapGrid.Side + 1);
     private Rectangle BoundsOf(int k) => new((k % MapGrid.Side - LeftCell) * SizePx,
         (k / MapGrid.Side - TopCell) * SizePx, SizePx, SizePx);
     protected override void OnPaint(PaintEventArgs e)

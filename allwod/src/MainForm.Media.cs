@@ -42,7 +42,7 @@ public sealed partial class MainForm
     private void ImportFiles(IEnumerable<string> files) => Run(() =>
     {
         if (current == null)
-            throw new InvalidOperationException("桌面只放文件夹。先进一个文件夹，再把媒体拖进来。");
+            throw new InvalidOperationException(T("桌面只放文件夹。先进一个文件夹，再把媒体拖进来。"));
         var store = document.Media ??= new MediaStore();
         var added = new List<WodNode>();
         foreach (var file in files)
@@ -57,7 +57,7 @@ public sealed partial class MainForm
         if (added.Count == 0) return;
         Changed();
         ShowBrowse(added);
-        status.Text = $"已导入 {added.Count} 个媒体文件";
+        status.Text = F("已导入 {0} 个媒体文件", added.Count);
     });
 
     private void ShowMedia(WodNode node)
@@ -66,7 +66,7 @@ public sealed partial class MainForm
         var entry = document.Media?.Find(node.Media);
         if (entry == null || !File.Exists(entry.FilePath))
         {
-            Error("媒体缺失", new FileNotFoundException("这个实例引用的媒体不在工作文件里，可能是打包时漏掉了。"));
+            Error(T("媒体缺失"), new FileNotFoundException(T("这个实例引用的媒体不在工作文件里，可能是打包时漏掉了。")));
             return;
         }
 
@@ -94,13 +94,13 @@ public sealed partial class MainForm
             BackColor = Color.Black, ImageLocation = entry.FilePath, AccessibleName = "媒体画面"
         };
         stage.Controls.Add(picture);
-        var actual = new Button { Text = "实际大小", Width = 110, Height = 32, Margin = new Padding(0, 7, 0, 0) };
+        var actual = new Button { Text = T("实际大小"), Width = 110, Height = 32, Margin = new Padding(0, 7, 0, 0) };
         actual.Click += (_, _) =>
         {
             picture.SizeMode = picture.SizeMode == PictureBoxSizeMode.Zoom
                 ? PictureBoxSizeMode.CenterImage
                 : PictureBoxSizeMode.Zoom;
-            actual.Text = picture.SizeMode == PictureBoxSizeMode.Zoom ? "实际大小" : "适应窗口";
+            actual.Text = picture.SizeMode == PictureBoxSizeMode.Zoom ? T("实际大小") : T("适应窗口");
         };
         bottom.Controls.Add(new FlowLayoutPanel
         {
@@ -122,7 +122,7 @@ public sealed partial class MainForm
         var host = new ElementHost { Dock = DockStyle.Fill, Child = element, BackColor = Color.Black, AccessibleName = "媒体播放器" };
         stage.Controls.Add(host);
 
-        var play = new Button { Text = "播放", Dock = DockStyle.Left, Width = 90, Height = 32, Margin = new Padding(8, 0, 0, 0) };
+        var play = new Button { Text = T("播放"), Dock = DockStyle.Left, Width = 90, Height = 32, Margin = new Padding(8, 0, 0, 0) };
         var seek = new TrackBar { Dock = DockStyle.Fill, Minimum = 0, Maximum = 1000, TickStyle = TickStyle.None, SmallChange = 5, LargeChange = 50 };
         var time = new Label { Text = "00:00 / 00:00", Dock = DockStyle.Right, Width = 130, TextAlign = ContentAlignment.MiddleCenter };
         var volume = new TrackBar { Minimum = 0, Maximum = 100, Value = 80, Dock = DockStyle.Right, Width = 110, TickStyle = TickStyle.None };
@@ -141,16 +141,16 @@ public sealed partial class MainForm
         {
             play.Enabled = true;
             element.Play();
-            play.Text = "暂停";
+            play.Text = T("暂停");
         };
-        element.MediaEnded += (_, _) => { play.Text = "播放"; element.Position = TimeSpan.Zero; };
-        element.MediaFailed += (_, _) => { play.Enabled = false; play.Text = "无法播放"; };
+        element.MediaEnded += (_, _) => { play.Text = T("播放"); element.Position = TimeSpan.Zero; };
+        element.MediaFailed += (_, _) => { play.Enabled = false; play.Text = T("无法播放"); };
         play.Enabled = false;
         play.Click += (_, _) =>
         {
             if (element.IsLoaded is false && element.Source == null) return;
-            if (play.Text == "暂停") { element.Pause(); play.Text = "播放"; }
-            else { element.Play(); play.Text = "暂停"; }
+            if (play.Text == T("暂停")) { element.Pause(); play.Text = T("播放"); }
+            else { element.Play(); play.Text = T("暂停"); }
         };
         seek.Scroll += (_, _) =>
         {

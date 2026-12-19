@@ -168,7 +168,36 @@ internal static class Probe
         }
         finally { System.IO.Directory.Delete(workFolder, true); }
 
+        // 语言切换：界面文字跟着换，读取输出不动
+        try
+        {
+            var back = (Button)typeof(MainForm).GetField("backButton", flags)!.GetValue(form)!;
+            Loc.Set(Lang.En, false);
+            typeof(MainForm).GetMethod("ApplyLanguage", flags)!.Invoke(form, null);
+            Check("切英文：侧栏与按钮跟着变", HasButton(form, "Language") && back.Text == "Back", back.Text);
+            var doc = (WodDocument)typeof(MainForm).GetField("document", flags)!.GetValue(form)!;
+            Check("英文下读取输出仍是中文", doc.Read(doc.Tree).Contains("初始世界"));
+            Loc.Set(Lang.Ja, false);
+            typeof(MainForm).GetMethod("ApplyLanguage", flags)!.Invoke(form, null);
+            Check("切日文：侧栏与按钮跟着变", HasButton(form, "言語") && back.Text == "上の階層へ", back.Text);
+        }
+        finally
+        {
+            Loc.Set(Lang.Zh, false);
+            typeof(MainForm).GetMethod("ApplyLanguage", flags)!.Invoke(form, null);
+        }
+
         Console.WriteLine(failures == 0 ? "UI PROBE OK" : "UI PROBE FAILED " + failures);
         return failures == 0 ? 0 : 1;
+    }
+
+    private static bool HasButton(Control root, string text)
+    {
+        foreach (Control child in root.Controls)
+        {
+            if (child is Button button && button.Text == text) return true;
+            if (HasButton(child, text)) return true;
+        }
+        return false;
     }
 }

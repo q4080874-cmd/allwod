@@ -74,7 +74,7 @@ application = compile_cs("allwod", sorted(source_dir.glob("*.cs")), references.v
                          extra=["/win32icon:" + str(ROOT / "src/app.ico")])
 
 # Verify the same data model against the runtime bundled in this executable.
-checks = compile_cs("ModelChecks", [source_dir / "Model.cs", source_dir / "MediaStore.cs", source_dir / "WodContainer.cs", source_dir / "GlobalUsings.cs",
+checks = compile_cs("ModelChecks", [source_dir / "Loc.cs", source_dir / "Model.cs", source_dir / "MediaStore.cs", source_dir / "WodContainer.cs", source_dir / "GlobalUsings.cs",
                                     source_dir / "Translit.cs", source_dir / "TranslitData.cs",
                                     source_dir / "Japanese.cs", source_dir / "JapaneseData.cs", source_dir / "Recent.cs",
                                     source_dir / "TargetSearch.cs", ROOT / "tests/Program.cs"], references.values())
@@ -82,7 +82,7 @@ config(WORK / "ModelChecks.runtimeconfig.json")
 checked = subprocess.run([DOTNET / "dotnet.exe", checks], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT, env={**os.environ,"TEMP":str(WORK),"TMP":str(WORK)})
 print(checked.stdout, checked.stderr, flush=True)
 checked.check_returncode()
-if "27 checks passed." not in checked.stdout:
+if "29 checks passed." not in checked.stdout:
     raise RuntimeError("The data checks did not complete.")
 
 key = ".NETCoreApp,Version=v10.0/win-x64"
@@ -146,7 +146,7 @@ verify_environment.update({"DOTNET_ROOT": str(WORK / "no-global-runtime"),
                            "DOTNET_BUNDLE_EXTRACT_BASE_DIR": str(WORK / "runtime-check")})
 verification = run([PUBLISH / "allwod.exe", "--verify-runtime"], capture_output=True, timeout=45, env=verify_environment)
 result = json.loads(verification.stdout)
-if result["runtime"] != VERSION or result["instances"] != 10:
+if result["runtime"] != VERSION or result["instances"] != 28:
     raise RuntimeError("The standalone runtime or example data check failed.")
 for name, expected in source_hashes.items():
     if hashlib.sha256((ROOT / "src" / name).read_bytes()).hexdigest() != expected:
@@ -156,7 +156,7 @@ destination = ROOT.parent / "allwod-map.exe"
 shutil.copyfile(PUBLISH / "allwod.exe", destination)
 info = {"executable": str(destination), "runtime": VERSION, "architecture": "win-x64", "selfContained": True,
         "singleFile": True, "sourceProjectTarget": "net8.0-windows", "packagedTarget": "net10.0-windows",
-        "dataChecks": 27, "exampleInstances": 10, "sourceHashes": source_hashes,
+        "dataChecks": 29, "exampleInstances": 28, "sourceHashes": source_hashes,
         "sha256": hashlib.sha256(destination.read_bytes()).hexdigest()}
 (ROOT / "single-exe-build-info.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
 print("SINGLE_EXE_VERIFIED=" + json.dumps(info, ensure_ascii=False), flush=True)

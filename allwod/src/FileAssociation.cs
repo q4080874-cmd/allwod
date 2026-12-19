@@ -36,7 +36,7 @@ internal static class FileAssociation
             using (var extension = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{Extension}"))
                 extension.SetValue(null, ProgId);
             using (var progId = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ProgId}"))
-                progId.SetValue(null, "all wod 工作文件");
+                progId.SetValue(null, T("all wod 工作文件"));
             using (var icon = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ProgId}\DefaultIcon"))
                 icon.SetValue(null, "\"" + Executable + "\",0");
             using (var command = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ProgId}\shell\open\command"))

@@ -10,7 +10,7 @@ public sealed class TextIdConverter : JsonConverter<string>
 {
     public override string Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
         reader.TokenType == JsonTokenType.Number ? reader.GetInt64().ToString(CultureInfo.InvariantCulture) :
-        reader.TokenType == JsonTokenType.String ? reader.GetString()! : throw new JsonException("ID 必须是文字或整数。");
+        reader.TokenType == JsonTokenType.String ? reader.GetString()! : throw new JsonException(T("ID 必须是文字或整数。"));
     public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
 }
 
@@ -39,12 +39,12 @@ public sealed class MapGrid
             Lines.Any(pair => (uint)pair.Key >= Capacity || pair.Value == null ||
                 (uint)pair.Value.Shape >= 12 || (uint)pair.Value.Color > 0xffffff ||
                 (uint)pair.Value.Brightness > 200))
-            throw new InvalidDataException("地图线段或背景数据无效。");
+            throw new InvalidDataException(T("地图线段或背景数据无效。"));
         var seen = new HashSet<int>();
         foreach (var n in children)
             if (n?.Type != "intro" || n.MapCell is not int key || (uint)key >= Capacity ||
                 Lines.ContainsKey(key) || !seen.Add(key))
-                throw new InvalidDataException("地图中的介绍位置无效或重叠。");
+                throw new InvalidDataException(T("地图中的介绍位置无效或重叠。"));
     }
 }
 
@@ -114,23 +114,23 @@ public sealed class WodDocument
     }
     private void CheckDestination(WodNode? parent, IEnumerable<WodNode> nodes, bool copying)
     {
-        if (parent != null && !Contains(parent)) throw new InvalidOperationException("目标容器已消失。");
+        if (parent != null && !Contains(parent)) throw new InvalidOperationException(T("目标容器已消失。"));
         var list = nodes.ToList();
         if (parent == null)
         {
-            if (list.Any(n => n.Type != "folder")) throw new InvalidOperationException("桌面只能放文件夹。");
+            if (list.Any(n => n.Type != "folder")) throw new InvalidOperationException(T("桌面只能放文件夹。"));
             var additional = list.Count(n => copying || !Tree.Contains(n));
-            if (Tree.Count + additional > 80) throw new InvalidOperationException("桌面最多放 80 个文件夹。");
+            if (Tree.Count + additional > 80) throw new InvalidOperationException(T("桌面最多放 80 个文件夹。"));
         }
         if (parent?.Type == "map")
         {
-            if (list.Any(n => n.Type != "intro")) throw new InvalidOperationException("地图上只能放线段和介绍。");
+            if (list.Any(n => n.Type != "intro")) throw new InvalidOperationException(T("地图上只能放线段和介绍。"));
             var added = list.Count(n => copying || !parent.Children.Contains(n));
             if (parent.Children.Count + parent.Grid!.Lines.Count + added > MapGrid.Capacity)
-                throw new InvalidOperationException("地图已满。");
+                throw new InvalidOperationException(T("地图已满。"));
         }
         if (!copying && parent != null && list.Any(n => IsWithin(parent, n)))
-            throw new InvalidOperationException("不能把实例移入它自己或它的子实例。");
+            throw new InvalidOperationException(T("不能把实例移入它自己或它的子实例。"));
     }
     private static void Position(List<WodNode> nodes, WodNode? parent, int? requested = null)
     {
@@ -139,7 +139,7 @@ public sealed class WodDocument
         var next = requested ?? 0;
         bool Free(int key) => !occupied.Contains(key) && !parent.Grid!.Lines.ContainsKey(key);
         if (requested.HasValue && ((uint)next >= MapGrid.Capacity || !Free(next)))
-            throw new InvalidOperationException("请在地图范围内选择空格。");
+            throw new InvalidOperationException(T("请在地图范围内选择空格。"));
         foreach (var n in nodes)
         {
             while (!Free(next)) next = (next + 1) % MapGrid.Capacity;
@@ -149,8 +149,8 @@ public sealed class WodDocument
     }
     public WodNode Create(WodNode? parent, string type, int? cell = null)
     {
-        if (!Types.ContainsKey(type)) throw new InvalidOperationException("未知的实例属性。");
-        var n = new WodNode { Type = type, Name = type == "folder" ? "新建文件夹" : TypeName(type) };
+        if (!Types.ContainsKey(type)) throw new InvalidOperationException(T("未知的实例属性。"));
+        var n = new WodNode { Type = type, Name = type == "folder" ? T("新建文件夹") : Loc.TypeName(type) };
         CheckDestination(parent, [n], true);
         if (type == "map") n.Grid = new MapGrid();
         Position([n], parent, cell);
@@ -158,10 +158,10 @@ public sealed class WodDocument
     }
     public void ChangeId(WodNode node, string id)
     {
-        if (string.IsNullOrWhiteSpace(id)) throw new InvalidOperationException("ID 不能为空。");
+        if (string.IsNullOrWhiteSpace(id)) throw new InvalidOperationException(T("ID 不能为空。"));
         if (node.Id == id) return;
-        if (All().Any(n => n.Id == id)) throw new InvalidOperationException("这个 ID 已被使用。");
-        if (All().Any(n => n.Target == id)) throw new InvalidOperationException("这个 ID 已被已删除对象的引用占用。");
+        if (All().Any(n => n.Id == id)) throw new InvalidOperationException(T("这个 ID 已被使用。"));
+        if (All().Any(n => n.Target == id)) throw new InvalidOperationException(T("这个 ID 已被已删除对象的引用占用。"));
         var old = node.Id; node.Id = id;
         foreach (var n in All().Where(n => n.Target == old)) n.Target = id;
     }
@@ -321,21 +321,21 @@ public sealed class WodDocument
     }
     public void Validate()
     {
-        if (Version != 1) throw new InvalidDataException("无法打开这个版本的工作文件。");
+        if (Version != 1) throw new InvalidDataException(T("无法打开这个版本的工作文件。"));
         if (Tree == null || Tree.Count > 80 || Tree.Any(n => n == null || n.Type != "folder"))
-            throw new InvalidDataException("桌面数据不符合文件夹规则。");
+            throw new InvalidDataException(T("桌面数据不符合文件夹规则。"));
         var ids = new HashSet<string>();
         void Check(IEnumerable<WodNode> nodes, int depth)
         {
-            if (depth > 100) throw new InvalidDataException("实例嵌套超过 100 层。");
+            if (depth > 100) throw new InvalidDataException(T("实例嵌套超过 100 层。"));
             foreach (var n in nodes)
             {
                 if (n == null || string.IsNullOrWhiteSpace(n.Id) || !ids.Add(n.Id) || string.IsNullOrWhiteSpace(n.Name)
                     || string.IsNullOrWhiteSpace(n.Type) || n.Children == null)
-                    throw new InvalidDataException("工作文件含有空属性或重复 ID。");
+                    throw new InvalidDataException(T("工作文件含有空属性或重复 ID。"));
                 if (n.Type == "map")
                 {
-                    if (n.Grid == null) throw new InvalidDataException("地图缺少网格数据。");
+                    if (n.Grid == null) throw new InvalidDataException(T("地图缺少网格数据。"));
                     n.Grid.Validate(n.Children);
                 }
                 Check(n.Children, depth + 1);
@@ -353,15 +353,22 @@ public sealed class WodDocument
     {
         var d = new WodDocument();
         var folder = d.Create(null, "folder"); folder.Name = "文件夹";
-        var world = d.Create(folder, "world"); world.Name = "初始世界";
-        var a = d.Create(world, "character"); a.Name = "角色A";
-        var b = d.Create(world, "character"); b.Name = "角色B";
-        var place = d.Create(world, "place"); place.Name = "地点";
-        d.Create(world, "history");
-        var intro = d.Create(a, "intro"); intro.Body = "这是角色A";
-        var self = d.Create(a, "relation"); self.Name = "本人"; self.Target = a.Id; self.Label = "本人";
-        var enemy = d.Create(a, "relation"); enemy.Name = "敌人"; enemy.Target = b.Id; enemy.Label = "敌人";
-        d.Create(place, "place").Name = "初始世界";
+        BuildExampleWorld(d, folder, "初始世界", "角色A", "角色B", "地点", "历史", "介绍", "这是角色A", "本人", "敌人", "初始世界");
+        BuildExampleWorld(d, folder, "Initial World", "Character A", "Character B", "Place", "History", "Introduction", "This is Character A", "Self", "Enemy", "Initial World");
+        BuildExampleWorld(d, folder, "はじまりの世界", "キャラA", "キャラB", "場所", "歴史", "紹介", "これはキャラAです", "本人", "敵", "はじまりの世界");
         return d;
+    }
+    private static void BuildExampleWorld(WodDocument d, WodNode folder, string worldName, string aName, string bName,
+        string placeName, string historyName, string introName, string introBody, string selfLabel, string enemyLabel, string childName)
+    {
+        var world = d.Create(folder, "world"); world.Name = worldName;
+        var a = d.Create(world, "character"); a.Name = aName;
+        var b = d.Create(world, "character"); b.Name = bName;
+        var place = d.Create(world, "place"); place.Name = placeName;
+        d.Create(world, "history").Name = historyName;
+        var intro = d.Create(a, "intro"); intro.Name = introName; intro.Body = introBody;
+        var self = d.Create(a, "relation"); self.Name = selfLabel; self.Target = a.Id; self.Label = selfLabel;
+        var enemy = d.Create(a, "relation"); enemy.Name = enemyLabel; enemy.Target = b.Id; enemy.Label = enemyLabel;
+        d.Create(place, "place").Name = childName;
     }
 }

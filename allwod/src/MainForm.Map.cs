@@ -64,7 +64,7 @@ public sealed partial class MainForm
         ToolStripButton glow = null!;
         ToolStripButton background = null!;
         ToolStripLabel location = null!;
-        foreach (var pair in new[]{(SelectMode,"选择"),(0,"─"),(1,"│"),(2,"╱"),(3,"╲")})
+        foreach (var pair in new[]{(SelectMode,T("选择")),(0,"─"),(1,"│"),(2,"╱"),(3,"╲")})
         {
             var b = Button(tools,pair.Item2,()=>Choose(pair.Item1));
             if (pair.Item1 >= 0)
@@ -75,18 +75,18 @@ public sealed partial class MainForm
             }
             choices[pair.Item1]=b;
         }
-        half = new ToolStripDropDownButton("半线");
+        half = new ToolStripDropDownButton(T("半线"));
         tools.Items.Add(half);
         for (int i=4;i<12;i++)
         {
             int shape = i;
             half.DropDownItems.Add(MapCanvas.Shapes[i],null,(_,_)=>Choose(shape));
         }
-        choices[NoteMode] = Button(tools,"放介绍",()=>Choose(NoteMode));
-        choices[EraseMode] = Button(tools,"擦线",()=>Choose(EraseMode));
+        choices[NoteMode] = Button(tools,T("放介绍"),()=>Choose(NoteMode));
+        choices[EraseMode] = Button(tools,T("擦线"),()=>Choose(EraseMode));
         tools.Items.Add(new ToolStripSeparator());
-        properties = Button(tools,"属性 / 正文",()=>ShowEditor(Note() ?? map));
-        remove = Button(tools,"删除",Remove);
+        properties = Button(tools,T("属性 / 正文"),()=>ShowEditor(Note() ?? map));
+        remove = Button(tools,T("删除"),Remove);
         zoomLabel = new ToolStripLabel();
         Button(tools,"－",()=>Zoom(-1));
         tools.Items.Add(zoomLabel);
@@ -95,13 +95,13 @@ public sealed partial class MainForm
         canvas.ZoomOut = ()=>Zoom(-1);
         scope = new ToolStripLabel();
         style.Items.Add(scope);
-        color = Button(style,"线色…",()=>Pick(false));
-        style.Items.Add(new ToolStripLabel("亮度 %"));
+        color = Button(style,T("线色…"),()=>Pick(false));
+        style.Items.Add(new ToolStripLabel(T("亮度 %")));
         brightness = new NumericUpDown { Minimum=0, Maximum=200, Width=65, AccessibleName="线段亮度" };
         style.Items.Add(new ToolStripControlHost(brightness));
-        glow = Button(style,"发光",()=>Apply(state.Brush with { Glow = !state.Brush.Glow }));
+        glow = Button(style,T("发光"),()=>Apply(state.Brush with { Glow = !state.Brush.Glow }));
         style.Items.Add(new ToolStripSeparator());
-        background = Button(style,"背景…",()=>Pick(true));
+        background = Button(style,T("背景…"),()=>Pick(true));
         style.Items.Add(new ToolStripSeparator());
         location = new ToolStripLabel();
         style.Items.Add(location);
@@ -133,29 +133,29 @@ public sealed partial class MainForm
         void ShowPosition(int key)
         {
             location.Text = key < 0 ? "1450 × 1450" : MapCanvas.Coordinates(key);
-            status.Text = canvas.Notes.TryGetValue(key,out var note) ? $"{note.Name}（{note.Id}）    双击进入容器，右键可编辑属性 / 正文"
+            status.Text = canvas.Notes.TryGetValue(key,out var note) ? F("{0}（{1}）    双击进入容器，右键可编辑属性 / 正文", note.Name, note.Id)
                 : tool switch
                 {
-                    SelectMode when Line()!=null => "已选中线段    右键直接编辑形状、颜色、亮度、发光；拖到空格可移动",
-                    SelectMode => "1450 × 1450 格    选择线型后拖动绘制    右键格子可编辑    双击介绍进入    Ctrl + 滚轮缩放",
-                    EraseMode => "按住左键擦除线段，介绍会保留",
-                    NoteMode => "单击空格放置介绍，双击介绍进入容器",
-                    _ => "单击或按住左键绘制    Esc 切回选择    Shift + 滚轮横向移动"
+                    SelectMode when Line()!=null => T("已选中线段    右键直接编辑形状、颜色、亮度、发光；拖到空格可移动"),
+                    SelectMode => T("1450 × 1450 格    选择线型后拖动绘制    右键格子可编辑    双击介绍进入    Ctrl + 滚轮缩放"),
+                    EraseMode => T("按住左键擦除线段，介绍会保留"),
+                    NoteMode => T("单击空格放置介绍，双击介绍进入容器"),
+                    _ => T("单击或按住左键绘制    Esc 切回选择    Shift + 滚轮横向移动")
                 };
         }
         void RefreshTools()
         {
             syncing = true;
             foreach (var kv in choices) kv.Value.Checked = kv.Key==tool;
-            half.Text = tool>=4 ? MapCanvas.Shapes[tool] : "半线";
+            half.Text = tool>=4 ? MapCanvas.Shapes[tool] : T("半线");
             bool single = tool == SelectMode && Line()!=null;
-            scope.Text = single ? "所选线段" : "画笔";
+            scope.Text = single ? T("所选线段") : T("画笔");
             color.BackColor=MapCanvas.Rgb(state.Brush.Color);
             background.BackColor=MapCanvas.Rgb(grid.Background);
             foreach (var b in new[]{color,background}) b.ForeColor=b.BackColor.GetBrightness()>.55 ? Color.Black : Color.White;
             brightness.Value=state.Brush.Brightness;
             glow.Checked=state.Brush.Glow;
-            glow.Text=glow.Checked ? "发光 开" : "发光 关";
+            glow.Text=glow.Checked ? T("发光 开") : T("发光 关");
             remove.Enabled=Line()!=null || Note()!=null;
             properties.Enabled=Line()==null;
             zoomLabel.Text=$"{canvas.SizePx*100/48}%";
@@ -234,7 +234,7 @@ public sealed partial class MainForm
             if (!grid.Lines.TryGetValue(key, out var original)) return;
             using var dialog = new Form
             {
-                Text = $"线段属性 — {MapCanvas.Coordinates(key)}", StartPosition = FormStartPosition.CenterParent,
+                Text = F("线段属性 — {0}", MapCanvas.Coordinates(key)), StartPosition = FormStartPosition.CenterParent,
                 FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false,
                 ShowInTaskbar = false, ClientSize = new Size(380, 352), Font = Font, Padding = new Padding(14)
             };
@@ -244,7 +244,7 @@ public sealed partial class MainForm
             shape.SelectedIndex = Math.Clamp(original.Shape, 0, MapCanvas.Shapes.Length - 1);
             var colorButton = new Button
             {
-                Text = "选择颜色…", Dock = DockStyle.Fill, Height = 30,
+                Text = T("选择颜色…"), Dock = DockStyle.Fill, Height = 30,
                 BackColor = MapCanvas.Rgb(color), FlatStyle = FlatStyle.Flat
             };
             colorButton.ForeColor = colorButton.BackColor.GetBrightness() > .55 ? Color.Black : Color.White;
@@ -261,7 +261,7 @@ public sealed partial class MainForm
                 Minimum = 0, Maximum = 200, Value = Math.Clamp(original.Brightness, 0, 200),
                 Dock = DockStyle.Left, Width = 80
             };
-            var glow = new CheckBox { Text = "发光", Checked = original.Glow, AutoSize = true, Dock = DockStyle.Left };
+            var glow = new CheckBox { Text = T("发光"), Checked = original.Glow, AutoSize = true, Dock = DockStyle.Left };
 
             string? iconData = original.Icon;
             var iconPreview = new PictureBox
@@ -270,8 +270,8 @@ public sealed partial class MainForm
                 BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 3, 8, 3)
             };
             var iconPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, Margin = new Padding(0, 6, 0, 6) };
-            var iconPick = new Button { Text = "选择图片…", Width = 96, Height = 28, Margin = new Padding(0, 2, 6, 0) };
-            var iconClear = new Button { Text = "清除", Width = 60, Height = 28, Margin = new Padding(0, 2, 0, 0) };
+            var iconPick = new Button { Text = T("选择图片…"), Width = 96, Height = 28, Margin = new Padding(0, 2, 6, 0) };
+            var iconClear = new Button { Text = T("清除"), Width = 60, Height = 28, Margin = new Padding(0, 2, 0, 0) };
             void RefreshIconPreview()
             {
                 iconPreview.Image?.Dispose();
@@ -280,14 +280,14 @@ public sealed partial class MainForm
             }
             iconPick.Click += (_, _) =>
             {
-                using var picker = new OpenFileDialog { Title = "选择线段图标", Filter = "图片 (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico|所有文件 (*.*)|*.*" };
+                using var picker = new OpenFileDialog { Title = T("选择线段图标"), Filter = T("图片 (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico|所有文件 (*.*)|*.*") };
                 if (picker.ShowDialog(dialog) != DialogResult.OK) return;
                 try
                 {
                     using var image = Image.FromFile(picker.FileName);
                     if (ShellImages.ToBase64(image) is { } encoded) { iconData = encoded; RefreshIconPreview(); }
                 }
-                catch (Exception ex) { Error("图标读取失败", ex); }
+                catch (Exception ex) { Error(T("图标读取失败"), ex); }
             };
             iconClear.Click += (_, _) => { iconData = null; RefreshIconPreview(); };
             iconPanel.Controls.Add(iconPreview);
@@ -298,7 +298,7 @@ public sealed partial class MainForm
             var nameBox = new TextBox
             {
                 Text = original.Name ?? "", Dock = DockStyle.Fill,
-                PlaceholderText = "可留空：留空时读取按形状或「图片」显示"
+                PlaceholderText = T("可留空：留空时读取按形状或「图片」显示")
             };
             var grid2 = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6 };
             grid2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70));
@@ -310,16 +310,16 @@ public sealed partial class MainForm
                 control.Margin = new Padding(0, 6, 0, 6);
                 grid2.Controls.Add(control, 1, index);
             }
-            Row(0, "名称", nameBox);
-            Row(1, "形状", shape);
-            Row(2, "颜色", colorButton);
-            Row(3, "亮度 %", brightness);
-            Row(4, "发光", glow);
-            Row(5, "图标", iconPanel);
+            Row(0, T("名称"), nameBox);
+            Row(1, T("形状"), shape);
+            Row(2, T("颜色"), colorButton);
+            Row(3, T("亮度 %"), brightness);
+            Row(4, T("发光"), glow);
+            Row(5, T("图标"), iconPanel);
 
-            var ok = new Button { Text = "确定", DialogResult = DialogResult.OK, Width = 90, Height = 32 };
-            var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, Width = 90, Height = 32 };
-            var removeLine = new Button { Text = "删除线段", Width = 100, Height = 32 };
+            var ok = new Button { Text = T("确定"), DialogResult = DialogResult.OK, Width = 90, Height = 32 };
+            var cancel = new Button { Text = T("取消"), DialogResult = DialogResult.Cancel, Width = 90, Height = 32 };
+            var removeLine = new Button { Text = T("删除线段"), Width = 100, Height = 32 };
             removeLine.Click += (_, _) => { dialog.DialogResult = DialogResult.Yes; dialog.Close(); };
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, FlowDirection = FlowDirection.RightToLeft };
             buttons.Controls.AddRange([cancel, ok, removeLine]);
@@ -354,22 +354,22 @@ public sealed partial class MainForm
             var menu = new ContextMenuStrip();
             if (grid.Lines.TryGetValue(key, out _))
             {
-                menu.Items.Add("线段属性…", null, (_, _) => EditLine(key));
+                menu.Items.Add(T("线段属性…"), null, (_, _) => EditLine(key));
                 menu.Items.Add(new ToolStripSeparator());
-                menu.Items.Add("删除线段", null, (_, _) => Remove());
+                menu.Items.Add(T("删除线段"), null, (_, _) => Remove());
             }
             else if (canvas.Notes.TryGetValue(key, out var note))
             {
-                menu.Items.Add("打开", null, (_, _) => EnterNote(note));
-                menu.Items.Add("属性 / 正文…", null, (_, _) => ShowEditor(note));
-                menu.Items.Add("删除", null, (_, _) => Remove());
+                menu.Items.Add(T("打开"), null, (_, _) => EnterNote(note));
+                menu.Items.Add(T("属性 / 正文…"), null, (_, _) => ShowEditor(note));
+                menu.Items.Add(T("删除"), null, (_, _) => Remove());
             }
             else
             {
-                menu.Items.Add("在这里放介绍", null, (_, _) => CreateNoteAt(key));
+                menu.Items.Add(T("在这里放介绍"), null, (_, _) => CreateNoteAt(key));
                 menu.Items.Add(new ToolStripSeparator());
-                menu.Items.Add("地图背景…", null, (_, _) => Pick(true));
-                menu.Items.Add("地图属性 / 正文…", null, (_, _) => ShowEditor(map));
+                menu.Items.Add(T("地图背景…"), null, (_, _) => Pick(true));
+                menu.Items.Add(T("地图属性 / 正文…"), null, (_, _) => ShowEditor(map));
             }
             menu.Closed += (_, _) => menu.Dispose();
             menu.Show(canvas, at);
@@ -389,7 +389,7 @@ public sealed partial class MainForm
             }
             else if (tool==NoteMode)
             {
-                if (grid.Lines.ContainsKey(k)) { status.Text="这个位置已有线段，请选空格。"; return; }
+                if (grid.Lines.ContainsKey(k)) { status.Text=T("这个位置已有线段，请选空格。"); return; }
                 Run(() => CreateNoteAt(k));
             }
             else { last=-1; PaintTo(k); }
@@ -410,7 +410,7 @@ public sealed partial class MainForm
             int k=canvas.Hit(e.Location), from=moving;
             moving=-1;
             if (from<0 || k<0 || k==from || e.Button!=MouseButtons.Left) return;
-            if (canvas.Notes.ContainsKey(k) || grid.Lines.ContainsKey(k)) { status.Text="该格已被占用，原位置保留。"; return; }
+            if (canvas.Notes.ContainsKey(k) || grid.Lines.ContainsKey(k)) { status.Text=T("该格已被占用，原位置保留。"); return; }
             if (canvas.Notes.Remove(from,out var note)) { note.MapCell=k; canvas.Notes.Add(k,note); }
             else if (grid.Lines.Remove(from,out var stroke)) grid.Lines.Add(k,stroke);
             else return;
